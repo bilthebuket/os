@@ -5,11 +5,13 @@
 #include "kernel_include/disk.h"
 #include "shared_include/disk.h"
 #include "kernel_include/file.h"
+#include "kernel_include/mem.h"
 
 void _start(u32 root_lba, u32 __drive_mask)
 {
 	clear_screen();
 	puts(0,0,"reached kernel main",WHITE_TEXT);
+	init_heap();
 	setup_interrupts(KERNEL_INFO_VIRTUAL_ADDRESS + IDT_ADDRESS);
 	drive_mask = __drive_mask;
 	init_root_lba(root_lba);

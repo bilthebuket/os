@@ -14,6 +14,9 @@
 #define PAGE_GLOBAL (1 << 8)
 #define PAGE_PAT (1 << 12)
 
+#define PAGE_CUSTOM_INFO (7 << 9)
+#define PAGE_STACK_HEAP (1 << 9)
+
 #define PAGE_ADDRESS_LEN 10
 
 #define PAGING_TABLE_NUM_ENTRIES 1024

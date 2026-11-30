@@ -1,0 +1,15 @@
+#ifndef KERNEL_MEM_H
+#define KERNEL_MEM_H
+
+#include "shared_include/def.h"
+
+typedef struct
+{
+	u32 size;
+	u32 next_address;
+} MemoryNode;
+
+void init_heap(void);
+void* kmalloc(u32 num_bytes);
+
+#endif

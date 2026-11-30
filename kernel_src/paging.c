@@ -1,13 +1,17 @@
+#include "shared_include/paging.h"
+#include "shared_include/mem.h"
+#include "shared_include/string.h"
 #include "kernel_include/paging.h"
-#include "kernel_incluide/global.h"
+#include "kernel_include/global.h"
 #include "kernel_include/file.h"
+#include "kernel_include/process.h"
 
 // directory with all the page tables not in memory
 File page_tables;
 
 u32 init_process_page_table_directory(void)
 {
-	file_create(&root_directory, "paging", ROOT_DIRECTORY);
+	file_create(&root_directory, "paging", DIRECTORY_FLAG);
 	file_open(&page_tables, &root_directory, "paging");
 }
 
@@ -15,16 +19,8 @@ u32 free_frame(FrameTableEntry* frame)
 {
 	if (frame->pid == active_process || frame->pid == ROOT_PROCESS)
 	{
-		PageDirectoryEntry* page_table;
-		if (frame->pid == active_process)
-		{
-			page_table = (PageDirectoryEntry*) (KERNEL_INFO_VIRTUAL_ADDRESS + ACTIVE_PT_ADDRESS);
-		}
-		else
-		{
-			page_table = (PageDirectoryEntry*) (KERNEL_INFO_VIRTUAL_ADDRESS + ROOT_PT_ADDRESS);
-		}
-		page_table[frame->pde_index].metadata &= ~PRESENT_BIT;
+		PageDirectoryEntry* page_table = (PageDirectoryEntry*) (KERNEL_INFO_VIRTUAL_ADDRESS + ACTIVE_PT_ADDRESS);
+		page_table[frame->pde_index].metadata &= ~PAGE_PRESENT;
 		return 0;
 	}
 	else
@@ -35,13 +31,13 @@ u32 free_frame(FrameTableEntry* frame)
 		file_open(&f, &page_tables, str);
 
 		PageDirectoryEntry buf[PAGING_TABLE_NUM_ENTRIES];
-		u32 err = file_read(drive_mask, buf, sizeof(buf));
+		u32 err = file_read(&page_tables, (u8*) buf, sizeof(buf));
 		if (err)
 		{
 			return err;
 		}
-		buf[frame->pde_index].metadata &= ~PRESENT_BIT;
-		return file_write(drive_mask, buf, sizeof(buf));
+		buf[frame->pde_index].metadata &= ~PAGE_PRESENT;
+		return file_write(&page_tables, (u8*) buf, sizeof(buf));
 	}
 }
 

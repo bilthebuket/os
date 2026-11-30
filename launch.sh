@@ -2,8 +2,6 @@ qemu-system-i386 \
 	-smp 1 \
 	-m 4G \
 	-drive file=os.img,format=raw \
-	-s \
-	-S \
 	-no-reboot \
 	-no-shutdown \
 	-monitor stdio

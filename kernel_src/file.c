@@ -1,7 +1,7 @@
 #include "kernel_include/file.h"
 #include "shared_include/def.h"
 #include "shared_include/disk.h"
-#include "kernel_include/string.h"
+#include "shared_include/string.h"
 #include "kernel_include/global.h"
 #include "kernel_include/disk.h"
 

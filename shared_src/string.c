@@ -1,4 +1,4 @@
-#include "kernel_include/string.h"
+#include "shared_include/string.h"
 
 int strcmp(const u8* one, const u8* two)
 {

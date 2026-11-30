@@ -4,6 +4,7 @@
 #include "shared_include/disk.h"
 #include "shared_include/elf.h"
 #include "shared_include/debug.h"
+#include "shared_include/string.h"
 
 // this is defined in process.h but i dont want to expose that header to the boot code
 #define ROOT_PROCESS 0
@@ -11,7 +12,7 @@
 __attribute__((used, section(".stage_two_entry")))
 void __attribute__((stdcall)) read_smap_init_ft_move_stack(u32 smap_addr, u32 smap_size, u32 stage_two_location, u32 stage_two_sectors, u32 gdt_location)
 {
-	putnum(0, MAX_DIGITS, 0, WHITE_TEXT);
+	putnum(0, NUMBER_MAX_DIGITS, 0, WHITE_TEXT);
 
 	smap* smap = (void*) smap_addr;
 	u32 end_of_smap = smap_addr + smap_size * sizeof(smap);
@@ -30,7 +31,7 @@ void __attribute__((stdcall)) read_smap_init_ft_move_stack(u32 smap_addr, u32 sm
 		}
 		if (smap[i].length_high != 0)
 		{
-			smap[i].length_low = 0xFFFFFFFF - smap[i].addr_low;
+			smap[i].length_low = MAX_ADDRESS - smap[i].addr_low;
 		}
 
 		u32 address = smap[i].addr_low;
@@ -101,7 +102,7 @@ void __attribute__((stdcall)) read_smap_init_ft_move_stack(u32 smap_addr, u32 sm
 		asm("hlt");
 	}
 
-	putnum(1, MAX_DIGITS, 1, WHITE_TEXT);
+	putnum(1, NUMBER_MAX_DIGITS, 1, WHITE_TEXT);
 	u8* availability_table = (void*) kernel_info_physical_location + FRAME_AVAILABILITY_TABLE_ADDRESS;
 	for (u16 i = 0; i < FRAME_AVAILABILITY_TABLE_SIZE; i++)
 	{
@@ -154,7 +155,7 @@ void __attribute__((stdcall)) read_smap_init_ft_move_stack(u32 smap_addr, u32 sm
 	frame_table[kernel_info_physical_location / FRAME_SIZE].pid = ROOT_PROCESS;
 	frame_table[0].pid = FRAME_RESERVED; // frame 0 (which contains the vga text buf) has memory mapped io so we cant use it for general purpose, regardless of what bios smap says
 
-	PageDirectoryEntry* root_pt = (void*) kernel_info_physical_location + ROOT_PT_ADDRESS;
+	PageDirectoryEntry* root_pt = (void*) kernel_info_physical_location + ACTIVE_PT_ADDRESS;
 	for (u32 i = 0; i < PAGING_TABLE_NUM_ENTRIES; i++)
 	{
 		root_pt[i].metadata = PDE_UNINITIALIZED;
@@ -174,7 +175,7 @@ void __attribute__((stdcall)) read_smap_init_ft_move_stack(u32 smap_addr, u32 sm
 		}
 	}
 
-	putnum(2, MAX_DIGITS, 2, WHITE_TEXT);
+	putnum(2, NUMBER_MAX_DIGITS, 2, WHITE_TEXT);
 	
 	if (!found)
 	{
@@ -187,8 +188,8 @@ void __attribute__((stdcall)) read_smap_init_ft_move_stack(u32 smap_addr, u32 sm
 
 void __attribute__((stdcall)) stage_two(u32 kernel_info_physical_location, u32 gdt_location, u32 stage_two_sectors, u32 stack_frame, u32 drive_mask)
 {
-	putnum(3, MAX_DIGITS, 3, WHITE_TEXT);
-	PageDirectoryEntry* root_pt = (void*) kernel_info_physical_location + ROOT_PT_ADDRESS;
+	putnum(3, NUMBER_MAX_DIGITS, 3, WHITE_TEXT);
+	PageDirectoryEntry* root_pt = (void*) kernel_info_physical_location + ACTIVE_PT_ADDRESS;
 	FrameTableEntry* frame_table = (void*) kernel_info_physical_location + FT_ADDRESS;
 	u8* old_gdt = (void*) gdt_location;
 
@@ -284,7 +285,7 @@ void __attribute__((stdcall)) stage_two(u32 kernel_info_physical_location, u32 g
 		}
 	}
 
-	putnum(4, MAX_DIGITS, 4, WHITE_TEXT);
+	putnum(4, NUMBER_MAX_DIGITS, 4, WHITE_TEXT);
 
 	u32 stack_page = KERNEL_STACK_VIRTUAL_ADDRESS / FRAME_SIZE - 1; // minus one because the address the stack starts at is the first byte in the next page
 	if (root_pt[stack_page].metadata != PDE_UNINITIALIZED)
@@ -295,6 +296,7 @@ void __attribute__((stdcall)) stage_two(u32 kernel_info_physical_location, u32 g
 	frame_table[stack_frame].pid = ROOT_PROCESS;
 	frame_table[stack_frame].pde_index = stack_page;
 	pde_init(&root_pt[stack_page], stack_frame);
+	root_pt[stack_page].metadata |= PAGE_STACK_HEAP;
 
 	u32 elf_sectors = elf_total_size / SECTOR_SIZE;
 	if (elf_total_size % SECTOR_SIZE != 0)
@@ -358,7 +360,7 @@ void __attribute__((stdcall)) stage_two(u32 kernel_info_physical_location, u32 g
 		asm("hlt");
 	}
 
-	putnum(5, MAX_DIGITS, 5, WHITE_TEXT);
+	putnum(5, NUMBER_MAX_DIGITS, 5, WHITE_TEXT);
 
 	void __attribute__((stdcall)) (*enable_paging_jump_to_kernel_main)
 		(
@@ -374,7 +376,7 @@ void __attribute__((stdcall)) stage_two(u32 kernel_info_physical_location, u32 g
 	(*enable_paging_jump_to_kernel_main)
 		(
 			temp_gdtr,
-			kernel_info_physical_location + ROOT_PT_ADDRESS,
+			kernel_info_physical_location + ACTIVE_PT_ADDRESS,
 			KERNEL_INFO_VIRTUAL_ADDRESS + GDT_ADDRESS,
 			GDT_SIZE - 1,
 			(stack_page + 1) * FRAME_SIZE,
