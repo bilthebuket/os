@@ -1,5 +1,5 @@
-#ifndef STRING_H
-#define STRING_H
+#ifndef SHARED_STRING_H
+#define SHARED_STRING_H
 
 #include "shared_include/def.h"
 
