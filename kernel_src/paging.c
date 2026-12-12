@@ -15,30 +15,49 @@ u32 init_process_page_table_directory(void)
 	file_open(&page_tables, &root_directory, "paging");
 }
 
+void invalidate_tlb_entry(void* addr)
+{
+	asm volatile("invlpg (%0)" :: "r"(addr) : "memory");
+}
+
 u32 free_frame(FrameTableEntry* frame)
 {
+	File f;
+	u8 str[NUMBER_MAX_DIGITS];
+	int_to_str(frame->pid, str);
+	file_open(&f, &page_tables, str);
+
 	if (frame->pid == active_process || frame->pid == ROOT_PROCESS)
 	{
 		PageDirectoryEntry* page_table = (PageDirectoryEntry*) (KERNEL_INFO_VIRTUAL_ADDRESS + ACTIVE_PT_ADDRESS);
 		page_table[frame->pde_index].metadata &= ~PAGE_PRESENT;
+		invalidate_tlb_entry((void*) (frame->pde_index * FRAME_SIZE));
 		return 0;
 	}
 	else
 	{
-		File f;
-		u8 str[NUMBER_MAX_DIGITS];
-		int_to_str(frame->pid, str);
-		file_open(&f, &page_tables, str);
+		File f2;
+		file_open(&f2, &f, "page_table");
 
 		PageDirectoryEntry buf[PAGING_TABLE_NUM_ENTRIES];
-		u32 err = file_read(&page_tables, (u8*) buf, sizeof(buf));
+		u32 err = file_read(&f2, (u8*) buf, sizeof(buf));
 		if (err)
 		{
 			return err;
 		}
 		buf[frame->pde_index].metadata &= ~PAGE_PRESENT;
-		return file_write(&page_tables, (u8*) buf, sizeof(buf));
+		err = file_write(&buf, (u8*) buf, sizeof(buf));
+		if (err)
+		{
+			return err;
+		}
 	}
+
+	File f2;
+	int_to_str(frame->pde_index, str);
+	file_open(&f2, &f, str);
+
+	// todo: write frame being replaced to disk
 }
 
 void map_virtual_to_physical_with_replacement
@@ -87,4 +106,17 @@ void map_virtual_to_physical_with_replacement
 	}
 
 	map_virtual_to_physical(page_table, frame_table, virtual_address, size, pid, physical_addresses);
+}
+
+// PFEC = page fault error code
+#define PFEC_PRESENT 1
+
+void __attribute__((stdcall)) page_fault_handler(u32 address, u32 error_code)
+{
+	if (!(error_code & PFEC_PRESENT))
+	{
+		u32 physical_address;
+		map_virtal_to_physical_with_replacement(KERNEL_INFO_VIRTUAL_ADDRESS + ACTIVE_PT_ADDRESS, address, FRAME_SIZE, active_process, &physical_address);
+		invalidate_tlb_entry(address);
+	}
 }

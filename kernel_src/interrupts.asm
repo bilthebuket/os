@@ -5,6 +5,7 @@ section .text:
 
 extern puts
 extern putnum
+extern page_fault_handler
 
 global pic_init
 global default_isr
@@ -12,6 +13,7 @@ global disk_isr
 global slave_isr_handle_spurious
 global prep_disk_isr
 global call_lidt
+global page_fault_isr
 
 pic_init:
 	mov dx, 0x20
@@ -123,6 +125,16 @@ call_lidt:
 	mov long [idt + 0x2], eax
 	lidt [idt]
 	ret 4
+
+page_fault_isr:
+	pushad
+
+	mov eax, cr2
+	push eax
+	call page_fault_hanlder
+	
+	popad
+	iret
 	
 section .data:
 

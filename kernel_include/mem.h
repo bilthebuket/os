@@ -3,6 +3,8 @@
 
 #include "shared_include/def.h"
 
+#define NULL ((void*) 0xFFFFFFFF)
+
 typedef struct
 {
 	u32 size;
@@ -11,5 +13,6 @@ typedef struct
 
 void init_heap(void);
 void* kmalloc(u32 num_bytes);
+void kfree(void* ptr);
 
 #endif
