@@ -20,19 +20,19 @@ void invalidate_tlb_entry(void* addr)
 	asm volatile("invlpg (%0)" :: "r"(addr) : "memory");
 }
 
-u32 free_frame(FrameTableEntry* frame)
+u32 free_frame(FrameTableEntry* frame, u32 physical_address)
 {
 	File f;
 	u8 str[NUMBER_MAX_DIGITS];
 	int_to_str(frame->pid, str);
 	file_open(&f, &page_tables, str);
 
+	PageDirectoryEntry* page_table = (PageDirectoryEntry*) (KERNEL_INFO_VIRTUAL_ADDRESS + ACTIVE_PT_ADDRESS);
+
 	if (frame->pid == active_process || frame->pid == ROOT_PROCESS)
 	{
-		PageDirectoryEntry* page_table = (PageDirectoryEntry*) (KERNEL_INFO_VIRTUAL_ADDRESS + ACTIVE_PT_ADDRESS);
 		page_table[frame->pde_index].metadata &= ~PAGE_PRESENT;
 		invalidate_tlb_entry((void*) (frame->pde_index * FRAME_SIZE));
-		return 0;
 	}
 	else
 	{
@@ -46,7 +46,7 @@ u32 free_frame(FrameTableEntry* frame)
 			return err;
 		}
 		buf[frame->pde_index].metadata &= ~PAGE_PRESENT;
-		err = file_write(&buf, (u8*) buf, sizeof(buf));
+		err = file_write(&f2, (u8*) buf, sizeof(buf));
 		if (err)
 		{
 			return err;
@@ -57,7 +57,15 @@ u32 free_frame(FrameTableEntry* frame)
 	int_to_str(frame->pde_index, str);
 	file_open(&f2, &f, str);
 
-	// todo: write frame being replaced to disk
+	u32 store = page_table[PAGING_TABLE_NUM_ENTRIES - 1].combined;
+	pde_init(&page_table[PAGING_TABLE_NUM_ENTRIES - 1], physical_address / FRAME_SIZE);
+	invalidate_tlb_entry((void*) ((u32) (PAGING_TABLE_NUM_ENTRIES - 1) * FRAME_SIZE));
+
+	u32 err = file_write(&f2, (u8*) ((u32) (PAGING_TABLE_NUM_ENTRIES - 1) * FRAME_SIZE), FRAME_SIZE);
+	page_table[PAGING_TABLE_NUM_ENTRIES - 1].combined = store;
+	invalidate_tlb_entry((void*) ((u32) (PAGING_TABLE_NUM_ENTRIES - 1) * FRAME_SIZE));
+
+	return err;
 }
 
 void map_virtual_to_physical_with_replacement
@@ -82,9 +90,9 @@ void map_virtual_to_physical_with_replacement
 	
 	for (u32 i = 0; i < PAGING_TABLE_NUM_ENTRIES && pages_needed > pages_free; i++)
 	{
-		if (frame_table[i].pid != pid && frame_table[i].pid != FRAME_RESERVED)
+		if (frame_table[i].pid != pid && frame_table[i].pid != FRAME_RESERVED && frame_table[i].pid != ROOT_PROCESS)
 		{
-			if (free_frame(&frame_table[i]))
+			if (free_frame(&frame_table[i], i * FRAME_SIZE))
 			{
 				return;
 			}
@@ -94,9 +102,9 @@ void map_virtual_to_physical_with_replacement
 	}
 	for (u32 i = 0; i < PAGING_TABLE_NUM_ENTRIES && pages_needed > pages_free; i++)
 	{
-		if (frame_table[i].pid != FRAME_RESERVED)
+		if (frame_table[i].pid != FRAME_RESERVED && frame_table[i].pid != ROOT_PROCESS)
 		{
-			if (free_frame(&frame_table[i]))
+			if (free_frame(&frame_table[i], i * FRAME_SIZE))
 			{
 				return;
 			}
@@ -116,7 +124,7 @@ void __attribute__((stdcall)) page_fault_handler(u32 address, u32 error_code)
 	if (!(error_code & PFEC_PRESENT))
 	{
 		u32 physical_address;
-		map_virtal_to_physical_with_replacement(KERNEL_INFO_VIRTUAL_ADDRESS + ACTIVE_PT_ADDRESS, address, FRAME_SIZE, active_process, &physical_address);
-		invalidate_tlb_entry(address);
+		map_virtual_to_physical_with_replacement((void*) KERNEL_INFO_VIRTUAL_ADDRESS + ACTIVE_PT_ADDRESS, address, FRAME_SIZE, active_process, &physical_address);
+		invalidate_tlb_entry((void*) address);
 	}
 }

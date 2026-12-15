@@ -131,7 +131,7 @@ page_fault_isr:
 
 	mov eax, cr2
 	push eax
-	call page_fault_hanlder
+	call page_fault_handler
 	
 	popad
 	iret
