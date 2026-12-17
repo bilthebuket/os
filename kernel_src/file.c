@@ -285,9 +285,35 @@ u32 file_get_head(File* f)
 	return 0;
 }
 
+void file_get_size_helper(FileNode* node, u32* r)
+{
+	if (node->flags & LAST_CHUNK_FLAG)
+	{
+		return;
+	}
+
+	u8 buf[SECTOR_SIZE];
+	u32 err;
+	if (err = disk_read_poll(drive_mask, (node->next_lba + node->next_sectors - 1) * SECTOR_SIZE, 1, (u32) buf))
+	{
+		*r = 0;
+		return;
+	}
+
+	FileNode* next = (FileNode*) &buf[SECTOR_SIZE - sizeof(FileNode)];
+	*r += next->num_bytes;
+	file_get_size_helper(next, r);
+}
+
 u32 file_get_size(File* f)
 {
-	return 0;
+	u32 r = 0;
+	FileNode node;
+	node.next_lba = f->start_lba;
+	node.next_sectors = f->sectors;
+	node.flags = f->flags;
+	file_get_size_helper(&node, &r);
+	return r;
 }
 
 u32 file_create_helper(FileNode* node, u8* name, u8 flags)
