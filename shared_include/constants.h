@@ -1,0 +1,10 @@
+#ifndef SHARED_CONSTANTS_H
+#define SHARED_CONSTANTS_H
+
+#define SYS_PUTS 0
+
+#define SCREEN_WIDTH 80
+#define SCREEN_HEIGHT 25
+#define WHITE_TEXT 0x0F
+
+#endif

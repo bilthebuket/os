@@ -1,5 +1,7 @@
 bits 32
 
+section .text:
+
 global goto_process
 
 goto_process:

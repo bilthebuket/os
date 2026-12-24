@@ -3,6 +3,7 @@
 #include "shared_include/paging.h"
 #include "shared_include/mem.h"
 #include "shared_include/string.h"
+#include "shared_include/constants.h"
 
 #define BYTES_PER_CELL 2
 

@@ -5,6 +5,7 @@ extern void default_isr(void);
 extern void disk_isr(void);
 extern void slave_isr_handle_spurious(void);
 extern void page_fault_isr(void);
+extern void syscall_isr(void);
 extern void __attribute__((stdcall)) call_lidt(u32);
 extern void __attribute__((stdcall)) pic_init(void);
 extern void __attribute__((stdcall)) ata_enable_interrupts(void);
@@ -38,6 +39,10 @@ void setup_interrupts(u32 idt_address)
 	id.offset_low = ((u32) &page_fault_isr) & 0xFFFF;
 	id.offset_high = ((u32) &page_fault_isr) >> 16;
 	table[0xE] = id;
+
+	id.offset_low = ((u32) &syscall_isr) & 0xFFFF;
+	id.offset_high = ((u32) &syscall_isr) >> 16;
+	table[0x80] = id;
 
 	call_lidt(idt_address);
 	pic_init();

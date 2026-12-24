@@ -5,6 +5,7 @@
 #include "shared_include/elf.h"
 #include "shared_include/debug.h"
 #include "shared_include/string.h"
+#include "shared_include/constants.h"
 
 // this is defined in process.h but i dont want to expose that header to the boot code
 #define ROOT_PROCESS 0

@@ -14,6 +14,7 @@ global slave_isr_handle_spurious
 global prep_disk_isr
 global call_lidt
 global page_fault_isr
+global syscall_isr
 
 pic_init:
 	mov dx, 0x20
@@ -133,6 +134,22 @@ page_fault_isr:
 	push eax
 	call page_fault_handler
 	
+	popad
+	iret
+
+syscall_isr:
+	pushad
+
+	cmp eax, SYS_PUTS
+	jne syscall_err
+
+	push esi
+	push edx
+	push ecx
+	push ebx
+	call puts
+
+syscall_err:
 	popad
 	iret
 	
