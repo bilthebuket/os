@@ -8,6 +8,7 @@ extern void page_fault_isr(void);
 extern void __attribute__((stdcall)) call_lidt(u32);
 extern void __attribute__((stdcall)) pic_init(void);
 extern void __attribute__((stdcall)) ata_enable_interrupts(void);
+extern void __attribute__((stdcall)) ata_disable_interrupts(void);
 
 void setup_interrupts(u32 idt_address)
 {

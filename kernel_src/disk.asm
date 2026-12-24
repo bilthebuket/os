@@ -7,12 +7,19 @@ extern prep_disk_isr
 extern request_disk_generic
 
 global ata_enable_interrupts
+global ata_disable_interrupts
 global disk_request_read
 global disk_request_write
 
 ata_enable_interrupts:
 	mov edx, ATA_CONTROL_ALT_STATUS
 	mov al, 0x0
+	out dx, al
+	ret
+
+ata_disable_interrupts:
+	mov edx, ATA_CONTROL_ALT_STATUS
+	mov al, ATA_INTERRUPT_FLAG
 	out dx, al
 	ret
 

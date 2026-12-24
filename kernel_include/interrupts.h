@@ -16,5 +16,6 @@ typedef struct
 _Static_assert(sizeof(InterruptDescriptor) == 8, "interrupt descriptor struct has been padded (big no no)");
 
 void setup_interrupts(u32 idt_address);
+void __attribute__((stdcall)) ata_disable_interrupts(void);
 
 #endif

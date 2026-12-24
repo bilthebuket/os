@@ -6,6 +6,7 @@
 #include "shared_include/disk.h"
 #include "kernel_include/file.h"
 #include "kernel_include/mem.h"
+#include "kernel_include/process.h"
 
 void _start(u32 root_lba, u32 __drive_mask)
 {
@@ -13,6 +14,7 @@ void _start(u32 root_lba, u32 __drive_mask)
 	puts(0,0,"reached kernel main",WHITE_TEXT);
 	init_heap();
 	setup_interrupts(KERNEL_INFO_VIRTUAL_ADDRESS + IDT_ADDRESS);
+	ata_disable_interrupts();
 	drive_mask = __drive_mask;
 	init_root_lba(root_lba);
 	u32 root_directory_lba = find_available_sectors(SECTOR_SIZE);
@@ -26,14 +28,10 @@ void _start(u32 root_lba, u32 __drive_mask)
 		puts(0,0,"couldnt init root directory",WHITE_TEXT);
 		asm("hlt");
 	}
-	file_create(&root_directory, "file", 0);
+
 	File f;
-	file_open(&f, &root_directory, "file");
-	const char str[] = "some text";
-	file_write(&f, (u8*) &str[0], sizeof(str));
-	u8 buf[sizeof(str)];
-	file_read(&f, buf, sizeof(buf));
-	puts(1,0,buf,WHITE_TEXT);
+	file_open(&f, &root_directory, "test");
+	process_create(&f);
 spin_lock:
 	asm("hlt");
 	goto spin_lock;

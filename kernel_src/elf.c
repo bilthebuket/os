@@ -7,7 +7,7 @@
 #include "kernel_include/global.h"
 #include "kernel_include/mem.h"
 
-u32 load_elf(File* f, PageDirectoryEntry* page_table, u32* stack_pointer)
+u32 load_elf(File* f, PageDirectoryEntry* page_table, u32* stack_pointer, u32* entry_point)
 {
 	u32 buf_size = file_get_size(f);
 	if (!buf_size)
@@ -29,6 +29,7 @@ u32 load_elf(File* f, PageDirectoryEntry* page_table, u32* stack_pointer)
 		return 1;
 	}
 
+	*entry_point = header->entry_point;
 	u32 phts_size = header->pht_num_entries * sizeof(ELFProgramHeader);
 	ELFProgramHeader* pht = (ELFProgramHeader*) &buf[sizeof(ELFHeader)];
 	u32 stack_page = (KERNEL_VIRTUAL_ADDRESS / FRAME_SIZE) - 1;

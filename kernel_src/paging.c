@@ -6,13 +6,13 @@
 #include "kernel_include/file.h"
 #include "kernel_include/process.h"
 
-// directory with all the page tables not in memory
-File page_tables;
+// directory with all the page tables and pages not in memory
+File paging;
 
 u32 init_process_page_table_directory(void)
 {
 	file_create(&root_directory, "paging", DIRECTORY_FLAG);
-	file_open(&page_tables, &root_directory, "paging");
+	file_open(&paging, &root_directory, "paging");
 }
 
 void invalidate_tlb_entry(void* addr)
@@ -20,12 +20,50 @@ void invalidate_tlb_entry(void* addr)
 	asm volatile("invlpg (%0)" :: "r"(addr) : "memory");
 }
 
+u32 prep_paging_for_new_process(s16 pid)
+{
+	for (u32 i = 0; i < KERNEL_VIRTUAL_ADDRESS / FRAME_SIZE; i++)
+	{
+		invalidate_tlb_entry((void*) (i * FRAME_SIZE));
+	}
+
+	File f;
+	u8 str[NUMBER_MAX_DIGITS];
+	int_to_str(pid, str);
+	if (file_open(&f, &paging, str))
+	{
+		u32 err;
+		if (err = file_create(&paging, str, DIRECTORY_FLAG))
+		{
+			return err;
+		}
+		if (err = file_open(&f, &paging, str))
+		{
+			return err;
+		}
+		if (err = file_create(&f, "page_table", 0))
+		{
+			return err;
+		}
+		for (u32 i = 0; i < KERNEL_VIRTUAL_ADDRESS / FRAME_SIZE; i++)
+		{
+			int_to_str(i * FRAME_SIZE, str);
+			if (err = file_create(&f, str, 0))
+			{
+				return err;
+			}
+		}
+	}
+
+	return 0;
+}
+
 u32 free_frame(FrameTableEntry* frame, u32 physical_address)
 {
 	File f;
 	u8 str[NUMBER_MAX_DIGITS];
 	int_to_str(frame->pid, str);
-	file_open(&f, &page_tables, str);
+	file_open(&f, &paging, str);
 
 	PageDirectoryEntry* page_table = (PageDirectoryEntry*) (KERNEL_INFO_VIRTUAL_ADDRESS + ACTIVE_PT_ADDRESS);
 
@@ -126,5 +164,15 @@ void __attribute__((stdcall)) page_fault_handler(u32 address, u32 error_code)
 		u32 physical_address;
 		map_virtual_to_physical_with_replacement((void*) KERNEL_INFO_VIRTUAL_ADDRESS + ACTIVE_PT_ADDRESS, address, FRAME_SIZE, active_process, &physical_address);
 		invalidate_tlb_entry((void*) address);
+
+		File f;
+		u8 str[NUMBER_MAX_DIGITS];
+		int_to_str(active_process, str);
+		file_open(&f, &paging, str);
+
+		File f2;
+		int_to_str(address / FRAME_SIZE, str);
+		file_open(&f2, &f, str);
+		file_read(&f2, (u8*) address, FRAME_SIZE);
 	}
 }
