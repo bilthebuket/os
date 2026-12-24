@@ -1,9 +1,11 @@
 qemu-system-i386 \
 	-smp 1 \
 	-m 4G \
-	-drive file=os.img,format=raw \
+	-drive file=disk.img,format=raw \
 	-no-reboot \
 	-no-shutdown \
+	-s \
+	-S \
 	-monitor stdio
 
 # putting unused arguments here because for some reason commenting them out in the command messes things up

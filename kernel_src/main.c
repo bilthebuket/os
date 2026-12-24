@@ -24,6 +24,9 @@ void _start(u32 root_lba, u32 __drive_mask)
 		puts(0,0,"couldnt find a sector to put the root directory",WHITE_TEXT);
 		asm("hlt");
 	}
+
+	u8 buf[SECTOR_SIZE * 14];
+	disk_read_poll(drive_mask, root_directory_lba, 14, (u32) buf);
 	if (init_root_directory(root_directory_lba))
 	{
 		puts(0,0,"couldnt init root directory",WHITE_TEXT);
@@ -31,7 +34,9 @@ void _start(u32 root_lba, u32 __drive_mask)
 	}
 
 	File f;
+	file_create(&root_directory, "test", 0);
 	file_open(&f, &root_directory, "test");
+	file_write(&f, buf, SECTOR_SIZE * 14);
 	process_create(&f);
 spin_lock:
 	asm("hlt");
