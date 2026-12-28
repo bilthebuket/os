@@ -16,10 +16,9 @@ u32 load_elf(File* f, PageDirectoryEntry* page_table, u32* stack_pointer, u32* e
 	}
 
 	u8 buf[buf_size];
-	u32 err;
-	if (err = file_read(f, buf, buf_size))
+	if (file_read(f, buf, buf_size) != buf_size)
 	{
-		return err;
+		return 1;
 	}
 
 	ELFHeader* header = (ELFHeader*) &buf[0];
@@ -39,6 +38,10 @@ u32 load_elf(File* f, PageDirectoryEntry* page_table, u32* stack_pointer, u32* e
 		if ((pht[i].virtual_address + pht[i].memory_size) / FRAME_SIZE >= stack_page)
 		{
 			return 1;
+		}
+		if (pht[i].memory_size == 0)
+		{
+			continue;
 		}
 
 		// the size of this buffer does not need to be this big but the difference between this and the optimal buffer size

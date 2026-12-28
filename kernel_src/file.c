@@ -90,6 +90,12 @@ u32 allocate_file_sectors(FileNode* node, u32 num_bytes)
 		return DISK_FULL;
 	}
 
+	u32 err = reserve_sectors(lba, num_bytes / SECTOR_SIZE);
+	if (err)
+	{
+		return err;
+	}
+
 	node->next_lba = lba;
 	node->next_sectors = num_bytes / SECTOR_SIZE;
 
@@ -126,7 +132,7 @@ u32 handle_write_excess(FileNode* node, u8* data, u32 data_size, u8* last_sector
 	else
 	{
 		u32 i = 0;
-		for (; i < data_size % SECTOR_SIZE && i < SECTOR_SIZE - sizeof(FileNode); i++)
+		for (; i < data_size && i < SECTOR_SIZE - sizeof(FileNode); i++)
 		{
 			last_sector_buf[i] = data[i];
 		}
@@ -294,7 +300,7 @@ void file_get_size_helper(FileNode* node, u32* r)
 
 	u8 buf[SECTOR_SIZE];
 	u32 err;
-	if (err = disk_read_poll(drive_mask, (node->next_lba + node->next_sectors - 1) * SECTOR_SIZE, 1, (u32) buf))
+	if (err = disk_read_poll(drive_mask, node->next_lba + node->next_sectors - 1, 1, (u32) buf))
 	{
 		*r = 0;
 		return;

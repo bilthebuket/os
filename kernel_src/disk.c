@@ -43,10 +43,10 @@ u32 find_available_sectors(u32 num_bytes)
 			u8 found = 1;
 			for (u32 j = 0; j < sectors_needed / 8; j++)
 			{
-				if (!buf[k + j])
+				if (buf[k + j])
 				{
 					found = 0;
-					k = j + 1;
+					k += j + 1;
 					break;
 				}
 			}
