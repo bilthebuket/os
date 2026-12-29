@@ -8,6 +8,7 @@
 #include "kernel_include/file.h"
 #include "kernel_include/mem.h"
 #include "kernel_include/process.h"
+#include "kernel_include/paging.h"
 
 void _start(u32 root_lba, u32 __drive_mask)
 {
@@ -27,7 +28,7 @@ void _start(u32 root_lba, u32 __drive_mask)
 
 	u8 buf[SECTOR_SIZE * 14];
 	disk_read_poll(drive_mask, root_directory_lba, 14, (u32) buf);
-	if (init_root_directory(root_directory_lba))
+	if (init_root_directory(root_directory_lba) || init_process_page_table_directory())
 	{
 		puts(0,0,"couldnt init root directory",WHITE_TEXT);
 		asm("hlt");

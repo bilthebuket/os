@@ -25,7 +25,10 @@ void map_virtual_to_physical
 	// thus that offset becomes padding that must be included in the size
 	u32 virt_start = virtual_address - (virtual_address % FRAME_SIZE);
 	u32 virt_end = virtual_address + size;
-	virt_end += FRAME_SIZE - (virt_end % FRAME_SIZE);
+	if (virt_end % FRAME_SIZE)
+	{
+		virt_end += FRAME_SIZE - (virt_end % FRAME_SIZE);
+	}
 	u32 num_pages = (virt_end - virt_start) / FRAME_SIZE;
 
 	u32 frame_table_index = 0;

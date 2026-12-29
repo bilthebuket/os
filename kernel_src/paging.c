@@ -9,49 +9,55 @@
 // directory with all the page tables and pages not in memory
 File paging;
 
+extern void __attribute__((stdcall)) invalidate_tlb_entry(void* addr);
+
 u32 init_process_page_table_directory(void)
 {
-	file_create(&root_directory, "paging", DIRECTORY_FLAG);
-	file_open(&paging, &root_directory, "paging");
-}
-
-void invalidate_tlb_entry(void* addr)
-{
-	asm volatile("invlpg (%0)" :: "r"(addr) : "memory");
+	u32 err;
+	if (err = file_create(&root_directory, "paging", DIRECTORY_FLAG))
+	{
+		return err;
+	}
+	if (err = file_open(&paging, &root_directory, "paging"))
+	{
+		return err;
+	}
+	return 0;
 }
 
 u32 prep_paging_for_new_process(s16 pid)
 {
-/*	for (u32 i = 0; i < KERNEL_VIRTUAL_ADDRESS / FRAME_SIZE; i++)
+	for (u32 i = 0; i < KERNEL_VIRTUAL_ADDRESS / FRAME_SIZE; i++)
 	{
 		invalidate_tlb_entry((void*) (i * FRAME_SIZE));
-	}*/
+	}
 
 	File f;
 	u8 str[NUMBER_MAX_DIGITS];
 	int_to_str(pid, str);
-	if (file_open(&f, &paging, str))
+	u32 err;
+	if (err = file_open(&f, &paging, str))
 	{
-		u32 err;
-		if (err = file_create(&paging, str, DIRECTORY_FLAG))
+		return err;
+	}
+	if (err = file_create(&paging, str, DIRECTORY_FLAG))
+	{
+		return err;
+	}
+	if (err = file_open(&f, &paging, str))
+	{
+		return err;
+	}
+	if (err = file_create(&f, "page_table", 0))
+	{
+		return err;
+	}
+	for (u32 i = 0; i < KERNEL_VIRTUAL_ADDRESS / FRAME_SIZE; i++)
+	{
+		int_to_str(i * FRAME_SIZE, str);
+		if (err = file_create(&f, str, 0))
 		{
 			return err;
-		}
-		if (err = file_open(&f, &paging, str))
-		{
-			return err;
-		}
-		if (err = file_create(&f, "page_table", 0))
-		{
-			return err;
-		}
-		for (u32 i = 0; i < KERNEL_VIRTUAL_ADDRESS / FRAME_SIZE; i++)
-		{
-			int_to_str(i * FRAME_SIZE, str);
-			if (err = file_create(&f, str, 0))
-			{
-				return err;
-			}
 		}
 	}
 
@@ -116,7 +122,22 @@ void map_virtual_to_physical_with_replacement
 )
 {
 	FrameTableEntry* frame_table = (FrameTableEntry*) (KERNEL_INFO_VIRTUAL_ADDRESS + FT_ADDRESS);
-	u32 pages_needed = size / FRAME_SIZE + 1; // not necessarily exactly correct but this is the upper bound for any given size
+
+	u32 pages_needed = 0;
+	u32 trimmed_start = virtual_address;
+	u32 trimmed_end = virtual_address + size;
+	if (trimmed_start % FRAME_SIZE)
+	{
+		trimmed_start += FRAME_SIZE - trimmed_start % FRAME_SIZE;
+		pages_needed++;
+	}
+	if (trimmed_end % FRAME_SIZE)
+	{
+		trimmed_end -= trimmed_end % FRAME_SIZE;
+		pages_needed++;
+	}
+	pages_needed += (trimmed_end - trimmed_start) / FRAME_SIZE;
+
 	u32 pages_free = 0;
 	for (u32 i = 0; i < PAGING_TABLE_NUM_ENTRIES; i++)
 	{

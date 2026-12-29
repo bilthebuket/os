@@ -4,8 +4,6 @@ qemu-system-i386 \
 	-drive file=disk.img,format=raw \
 	-no-reboot \
 	-no-shutdown \
-	-d int,cpu_reset,guest_errors \
-	-D qemu.log \
 	-monitor stdio
 
 # putting unused arguments here because for some reason commenting them out in the command messes things up

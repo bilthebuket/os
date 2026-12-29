@@ -13,6 +13,7 @@ void map_virtual_to_physical_with_replacement
 	u32* physical_addresses
 );
 
+u32 init_process_page_table_directory(void);
 u32 prep_paging_for_new_process(s16 pid);
 
 #endif
