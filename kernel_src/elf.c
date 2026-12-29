@@ -30,7 +30,7 @@ u32 load_elf(File* f, PageDirectoryEntry* page_table, u32* stack_pointer, u32* e
 
 	*entry_point = header->entry_point;
 	u32 phts_size = header->pht_num_entries * sizeof(ELFProgramHeader);
-	ELFProgramHeader* pht = (ELFProgramHeader*) &buf[sizeof(ELFHeader)];
+	ELFProgramHeader* pht = (ELFProgramHeader*) &buf[header->program_header_table];
 	u32 stack_page = (KERNEL_VIRTUAL_ADDRESS / FRAME_SIZE) - 1;
 
 	for (u32 i = 0; i < header->pht_num_entries; i++)
@@ -39,7 +39,7 @@ u32 load_elf(File* f, PageDirectoryEntry* page_table, u32* stack_pointer, u32* e
 		{
 			return 1;
 		}
-		if (pht[i].memory_size == 0)
+		if (pht[i].type != PHT_LOAD || pht[i].memory_size == 0)
 		{
 			continue;
 		}
@@ -57,9 +57,9 @@ u32 load_elf(File* f, PageDirectoryEntry* page_table, u32* stack_pointer, u32* e
 			);
 
 		u8* ptr = (u8*) pht[i].virtual_address;
-		for (u32 i = 0; i < pht[i].file_size; i++)
+		for (u32 j = 0; j < pht[i].file_size; j++)
 		{
-			ptr[i] = buf[i + pht[i].offset];
+			ptr[j] = buf[j + pht[i].offset];
 		}
 	}
 
@@ -75,7 +75,7 @@ u32 load_elf(File* f, PageDirectoryEntry* page_table, u32* stack_pointer, u32* e
 	page_table[stack_page].metadata |= PAGE_STACK_HEAP;
 	if (stack_pointer != NULL)
 	{
-		*stack_pointer = stack_page * FRAME_SIZE;
+		*stack_pointer = (stack_page + 1) * FRAME_SIZE;
 	}
 	return 0;
 }

@@ -22,10 +22,10 @@ void invalidate_tlb_entry(void* addr)
 
 u32 prep_paging_for_new_process(s16 pid)
 {
-	for (u32 i = 0; i < KERNEL_VIRTUAL_ADDRESS / FRAME_SIZE; i++)
+/*	for (u32 i = 0; i < KERNEL_VIRTUAL_ADDRESS / FRAME_SIZE; i++)
 	{
 		invalidate_tlb_entry((void*) (i * FRAME_SIZE));
-	}
+	}*/
 
 	File f;
 	u8 str[NUMBER_MAX_DIGITS];

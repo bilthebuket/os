@@ -10,6 +10,8 @@
 #define ELF_32BIT 1
 #define ELF_LITTLE_ENDIAN 1
 
+#define PHT_LOAD 1
+
 typedef struct __attribute__((packed))
 {
 	u8 signature[4];

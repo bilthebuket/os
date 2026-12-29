@@ -233,7 +233,7 @@ void __attribute__((stdcall)) stage_two(u32 kernel_info_physical_location, u32 g
 		}
 	}
 
-	ELFProgramHeader* pht = (void*) &pht_buf[sizeof(ELFHeader)];
+	ELFProgramHeader* pht = (void*) &pht_buf[header->program_header_table];
 
 	for (u32 i = 0; i < header->pht_num_entries; i++)
 	{

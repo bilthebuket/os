@@ -38,6 +38,7 @@ void _start(u32 root_lba, u32 __drive_mask)
 	file_open(&f, &root_directory, "test");
 	file_write(&f, buf, SECTOR_SIZE * 14);
 	process_create(&f);
+	puts(2,0,"made it back",WHITE_TEXT);
 spin_lock:
 	asm("hlt");
 	goto spin_lock;

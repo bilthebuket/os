@@ -15,4 +15,6 @@ void init_heap(void);
 void* kmalloc(u32 num_bytes);
 void kfree(void* ptr);
 
+u32 __attribute__((stdcall)) get_stack_pointer(void);
+
 #endif
