@@ -2,15 +2,15 @@ nasm -f bin boot_src/boot1.asm -o boot1.bin
 nasm -f bin boot_src/transition.asm -o transition.bin
 
 for file in boot_src/*.c; do
-	gcc -g -m32 -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -fno-builtin -nostdlib -nostartfiles -I. -c "$file" -o "$(basename "${file%.c}_b.o")"
+	gcc -g -m32 -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -fno-builtin -nostdlib -nostartfiles -mno-sse -mno-sse2 -mno-mmx -I. -c "$file" -o "$(basename "${file%.c}_b.o")"
 done
 
 for file in shared_src/*.c; do
-	gcc -g -m32 -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -fno-builtin -nostdlib -nostartfiles -I. -c "$file" -o "$(basename "${file%.c}_s.o")"
+	gcc -g -m32 -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -fno-builtin -nostdlib -nostartfiles -mno-sse -mno-sse2 -mno-mmx -I. -c "$file" -o "$(basename "${file%.c}_s.o")"
 done
 
 for file in kernel_src/*.c; do
-	gcc -g -m32 -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -fno-builtin -nostdlib -nostartfiles -I. -c "$file" -o "$(basename "${file%.c}_k.o")"
+	gcc -g -m32 -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -fno-builtin -nostdlib -nostartfiles -mno-sse -mno-sse2 -mno-mmx -I. -c "$file" -o "$(basename "${file%.c}_k.o")"
 done
 
 nasm -f elf32 boot_src/mem.asm -o mem_asm_b.o
@@ -37,17 +37,17 @@ truncate -s 8192 boot2.bin
 truncate -s 512 transition.bin
 
 gcc tools/mkfs.c -o mkfs
-bash programs/test/compile_link.sh
+bash programs/shell/compile_link.sh
 
 FILESYSTEM_SIZE=10240000
 FILESYSTEM_SECTORS=$(( FILESYSTEM_SIZE / 512 ))
 cat boot1.bin boot2.bin main.elf transition.bin > os.img
 ./mkfs disk.img "$FILESYSTEM_SECTORS" os.img
-cat test.elf >> disk.img
+cat shell.elf >> disk.img
 truncate -s "$FILESYSTEM_SIZE" disk.img
 
 rm mkfs
-#rm test.elf
+#rm shell.elf
 rm os.img
 rm boot1.bin
 rm boot2.bin

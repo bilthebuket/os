@@ -2,9 +2,13 @@
 #define SHARED_CONSTANTS_H
 
 #define SYS_PUTS 0
+#define SYS_PUTB 1
+#define SYS_GET_TEXT_DIMENSIONS 2
+#define NUM_SYSCALLS 3
 
 #define SCREEN_WIDTH 80
 #define SCREEN_HEIGHT 25
 #define WHITE_TEXT 0x0F
+#define BYTES_PER_CELL 2
 
 #endif

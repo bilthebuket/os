@@ -5,6 +5,8 @@ section .text:
 
 extern puts
 extern putnum
+extern putb
+extern get_text_dimensions
 extern page_fault_handler
 
 global pic_init
@@ -140,20 +142,40 @@ page_fault_isr:
 syscall_isr:
 	pushad
 
-	cmp eax, SYS_PUTS
-	jne syscall_err
+	cmp eax, NUM_SYSCALLS
+	jge syscall_done
+	shl eax, 2
+	jmp [syscall_jmp_table + eax]
 
+sys_puts:
 	push esi
 	push edx
 	push ecx
 	push ebx
 	call puts
+	jmp syscall_done
 
-syscall_err:
+sys_putb:
+	push ebx
+	call putb
+	jmp syscall_done
+
+sys_get_text_dimensions:
+	push ecx
+	push ebx
+	call get_text_dimensions
+	jmp syscall_done
+
+syscall_done:
 	popad
 	iret
 	
 section .data:
+
+syscall_jmp_table:
+	dd sys_puts
+	dd sys_putb
+	dd sys_get_text_dimensions
 
 disk_func_addr:
 	dd 0x0 ; address of the function to call on disk interrupt (disk_write/disk_read)
