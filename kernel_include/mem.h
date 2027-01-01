@@ -3,8 +3,6 @@
 
 #include "shared_include/def.h"
 
-#define NULL ((void*) 0xFFFFFFFF)
-
 typedef struct
 {
 	u32 size;

@@ -1,6 +1,7 @@
 #include "shared_include/paging.h"
 #include "shared_include/mem.h"
 #include "shared_include/string.h"
+#include "shared_include/utils.h"
 #include "kernel_include/paging.h"
 #include "kernel_include/global.h"
 #include "kernel_include/file.h"
@@ -123,20 +124,10 @@ void map_virtual_to_physical_with_replacement
 {
 	FrameTableEntry* frame_table = (FrameTableEntry*) (KERNEL_INFO_VIRTUAL_ADDRESS + FT_ADDRESS);
 
-	u32 pages_needed = 0;
-	u32 trimmed_start = virtual_address;
-	u32 trimmed_end = virtual_address + size;
-	if (trimmed_start % FRAME_SIZE)
-	{
-		trimmed_start += FRAME_SIZE - trimmed_start % FRAME_SIZE;
-		pages_needed++;
-	}
-	if (trimmed_end % FRAME_SIZE)
-	{
-		trimmed_end -= trimmed_end % FRAME_SIZE;
-		pages_needed++;
-	}
-	pages_needed += (trimmed_end - trimmed_start) / FRAME_SIZE;
+	u32 padded_start = virtual_address;
+	u32 padded_length = size;
+	pad_range(&padded_start, &padded_length, FRAME_SIZE);
+	u32 pages_needed = padded_length / FRAME_SIZE;
 
 	u32 pages_free = 0;
 	for (u32 i = 0; i < PAGING_TABLE_NUM_ENTRIES; i++)

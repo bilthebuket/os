@@ -6,6 +6,7 @@
 #include "shared_include/debug.h"
 #include "shared_include/string.h"
 #include "shared_include/constants.h"
+#include "shared_include/utils.h"
 
 // this is defined in process.h but i dont want to expose that header to the boot code
 #define ROOT_PROCESS 0
@@ -82,15 +83,9 @@ void __attribute__((stdcall)) read_smap_init_ft_move_stack(u32 smap_addr, u32 sm
 			}
 		}
 
-		if (address % FRAME_SIZE != 0)
+		if (truncate_range(&address, &length, FRAME_SIZE) && length < FRAME_SIZE)
 		{
-			u32 adjustment = FRAME_SIZE - (address % FRAME_SIZE);
-			address += adjustment;
-			length -= adjustment;
-			if (length < FRAME_SIZE)
-			{
-				continue;
-			}
+			continue;
 		}
 
 		kernel_info_physical_location = address;
@@ -114,17 +109,10 @@ void __attribute__((stdcall)) read_smap_init_ft_move_stack(u32 smap_addr, u32 sm
 		if (smap[i].type == MEM_AVAILABLE && smap[i].addr_high == 0)
 		{
 			u32 trimmed_length = smap[i].length_low;
-			u16 frame_index = smap[i].addr_low / FRAME_SIZE;
-			if (smap[i].addr_low % FRAME_SIZE != 0)
-			{
-				trimmed_length -= FRAME_SIZE - (smap[i].addr_low % FRAME_SIZE);
-				frame_index++;
-			}
-			if ((smap[i].addr_low + smap[i].length_low) % FRAME_SIZE != 0)
-			{
-				trimmed_length -= (smap[i].addr_low + smap[i].length_low) % FRAME_SIZE;
-			}
-			u16 num_frames = smap[i].length_low / FRAME_SIZE;
+			u32 trimmed_address = smap[i].addr_low;
+			truncate_range(&trimmed_address, &trimmed_length, FRAME_SIZE);
+			u16 frame_index = trimmed_address / FRAME_SIZE;
+			u16 num_frames = trimmed_length / FRAME_SIZE;
 			for (u16 j = 0; j < num_frames && frame_index + j < FT_NUM_ENTRIES; j++)
 			{
 				availability_table[(frame_index + j) / 8] |= 1 << ((frame_index + j) % 8);
@@ -252,17 +240,11 @@ void __attribute__((stdcall)) stage_two(u32 kernel_info_physical_location, u32 g
 		if (pht[i].file_size > 0)
 		{
 			u32 disk_address_bytes = (stage_two_sectors + 1) * SECTOR_SIZE + pht[i].offset;
-			u32 disk_end_address_bytes = disk_address_bytes + pht[i].file_size;
-			if (disk_end_address_bytes % SECTOR_SIZE != 0)
-			{
-				disk_end_address_bytes += SECTOR_SIZE - (disk_end_address_bytes % SECTOR_SIZE);
-			}
-
-			u32 start_offset = disk_address_bytes % SECTOR_SIZE;
-			disk_address_bytes -= start_offset;
+			u32 length = pht[i].file_size;
+			u32 start_offset = pad_range(&disk_address_bytes, &length, SECTOR_SIZE);
 			u32 disk_address_sector = disk_address_bytes / SECTOR_SIZE;
-			u32 num_sectors = disk_end_address_bytes / SECTOR_SIZE - disk_address_sector;
-			u8 segment_buf[num_sectors * SECTOR_SIZE];
+			u32 num_sectors = length / SECTOR_SIZE;
+			u8 segment_buf[length];
 			u32 err;
 			if (err = disk_read_poll(drive_mask, disk_address_sector, num_sectors, (u32) &segment_buf[0]))
 			{
@@ -270,18 +252,25 @@ void __attribute__((stdcall)) stage_two(u32 kernel_info_physical_location, u32 g
 				asm("hlt");
 			}
 
-			u32 border_checker = pht[i].virtual_address % FRAME_SIZE;
-			u32 physical_address_index = 0;
-			u8* ptr = (void*) physical_addresses[physical_address_index] + (pht[i].virtual_address % FRAME_SIZE);
-			for (u32 j = 0; j < pht[i].file_size; j++, border_checker++)
+			u32 bytes_copied = 0;
+			u32 physical_addresses_index = 0;
+			u8* ptr = (void*) physical_addresses[physical_addresses_index] + (pht[i].virtual_address % FRAME_SIZE);
+			u32 ptr_length = FRAME_SIZE - pht[i].virtual_address % FRAME_SIZE;
+			while (1)
 			{
-				if (border_checker == FRAME_SIZE)
+				if (pht[i].file_size <= ptr_length)
 				{
-					ptr = (void*) physical_addresses[physical_address_index];
-					border_checker = 0;
-					physical_address_index++;
+					memcp(ptr, &segment_buf[bytes_copied + start_offset], pht[i].file_size);
+					break;
 				}
-				ptr[j] = segment_buf[j + start_offset];
+				else
+				{
+					memcp(ptr, &segment_buf[bytes_copied + start_offset], ptr_length);
+					bytes_copied += ptr_length;
+					physical_addresses_index++;
+					ptr = (void*) physical_addresses[physical_addresses_index];
+					ptr_length = FRAME_SIZE;
+				}
 			}
 		}
 	}

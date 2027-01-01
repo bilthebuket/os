@@ -1,5 +1,6 @@
 #include "shared_include/paging.h"
 #include "shared_include/mem.h"
+#include "shared_include/utils.h"
 
 void pde_init(PageDirectoryEntry* pde, u16 address)
 {
@@ -23,13 +24,10 @@ void map_virtual_to_physical
 {
 	// the offset in the physical frame needs to match the offset of the virtual address, 
 	// thus that offset becomes padding that must be included in the size
-	u32 virt_start = virtual_address - (virtual_address % FRAME_SIZE);
-	u32 virt_end = virtual_address + size;
-	if (virt_end % FRAME_SIZE)
-	{
-		virt_end += FRAME_SIZE - (virt_end % FRAME_SIZE);
-	}
-	u32 num_pages = (virt_end - virt_start) / FRAME_SIZE;
+	u32 virt_start = virtual_address;
+	u32 length = size;
+	pad_range(&virt_start, &length, FRAME_SIZE);
+	u32 num_pages = length / FRAME_SIZE;
 
 	u32 frame_table_index = 0;
 	for (u32 i = 0; i < num_pages; i++)

@@ -281,16 +281,6 @@ u32 file_read(File* f, u8* buf, u32 num_bytes)
 	return r;
 }
 
-u32 file_move_head(File* f, u32 location)
-{
-	return 0;
-}
-
-u32 file_get_head(File* f)
-{
-	return 0;
-}
-
 void file_get_size_helper(FileNode* node, u32* r)
 {
 	if (node->flags & LAST_CHUNK_FLAG)
